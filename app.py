@@ -4,7 +4,7 @@ import requests
 
 # Load model details
 data = joblib.load(
-    r"C:\Users\nisha\Downloads\employee_attrition_model.pkl"
+    "employee_attrition_model.pkl"
 )
 
 num_cols = data["num_cols"]
