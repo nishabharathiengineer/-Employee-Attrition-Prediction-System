@@ -67,14 +67,13 @@ with st.form("employee_form"):
                 col, list(values)
             )
 
-    submit = st.form_submit_button("Predict Attrition")
+   submit = st.form_submit_button("Predict Attrition")
 
 # Prediction
 if submit:
-
     try:
         response = requests.post(
-            "http://127.0.0.1:8000/predict",
+            "https://employee-attrition-api-uts1.onrender.com/predict",
             json=employee
         )
 
