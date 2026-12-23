@@ -1,106 +1,163 @@
+
 import streamlit as st
-import joblib
 import requests
 
-# Load model details
-data = joblib.load(
-    "employee_attrition_model.pkl"
-)
-
-num_cols = data["num_cols"]
-cat_cols = data["cat_cols"]
-encoder = data["encoder"]
-
+# Page configuration
 st.set_page_config(
     page_title="Employee Attrition Prediction",
-    page_icon="📊",
+    page_icon="👥",
     layout="wide"
 )
 
-# Design
-st.markdown("""
-<style>
-.stApp {
-    background-color: #f4f7fb;
-}
-h1, h2, h3 {
-    color: #17365d;
-}
-div.stButton > button {
-    background-color: #17365d;
-    color: white;
-    width: 100%;
-    height: 45px;
-}
-</style>
-""", unsafe_allow_html=True)
+# FastAPI URL
+API_URL = "https://employee-attrition-api-uts1.onrender.com/predict"
 
-# Heading
-st.title("Employee Attrition Prediction")
-st.write("HR Analytics | Machine Learning Based Prediction")
-st.info("Enter employee details to predict attrition.")
+# Title
+st.title("Employee Attrition Prediction System")
+st.write("Predict whether an employee is likely to leave the company.")
 
-# Input form
+st.divider()
+
+# Categorical options
+options = {
+    "BusinessTravel": [
+        "Travel_Rarely",
+        "Travel_Frequently",
+        "Non-Travel"
+    ],
+    "Department": [
+        "Sales",
+        "Research & Development",
+        "Human Resources"
+    ],
+    "EducationField": [
+        "Life Sciences",
+        "Medical",
+        "Marketing",
+        "Technical Degree",
+        "Other",
+        "Human Resources"
+    ],
+    "Gender": ["Male", "Female"],
+    "JobRole": [
+        "Sales Executive",
+        "Research Scientist",
+        "Laboratory Technician",
+        "Manufacturing Director",
+        "Healthcare Representative",
+        "Manager",
+        "Sales Representative",
+        "Research Director",
+        "Human Resources"
+    ],
+    "MaritalStatus": [
+        "Single",
+        "Married",
+        "Divorced"
+    ],
+    "OverTime": ["Yes", "No"]
+}
+
+# Numeric features
+numeric_features = [
+    "Age",
+    "DailyRate",
+    "DistanceFromHome",
+    "Education",
+    "EnvironmentSatisfaction",
+    "HourlyRate",
+    "JobInvolvement",
+    "JobLevel",
+    "JobSatisfaction",
+    "MonthlyIncome",
+    "MonthlyRate",
+    "NumCompaniesWorked",
+    "PercentSalaryHike",
+    "PerformanceRating",
+    "RelationshipSatisfaction",
+    "StockOptionLevel",
+    "TotalWorkingYears",
+    "TrainingTimesLastYear",
+    "WorkLifeBalance",
+    "YearsAtCompany",
+    "YearsInCurrentRole",
+    "YearsSinceLastPromotion",
+    "YearsWithCurrManager"
+]
+
+# Employee form
 with st.form("employee_form"):
 
-    st.subheader("Personal & Job Information")
+    st.subheader("Employee Details")
 
     employee = {}
 
-    cols = st.columns(3)
+    st.write("### Numeric Details")
 
-    for i, col in enumerate(num_cols):
-        with cols[i % 3]:
-            employee[col] = st.number_input(
-                col, min_value=0, value=0
+    col1, col2, col3 = st.columns(3)
+
+    for i, feature in enumerate(numeric_features):
+        with [col1, col2, col3][i % 3]:
+            employee[feature] = st.number_input(
+                feature,
+                min_value=0,
+                value=1,
+                step=1
             )
 
-    st.subheader("Employee Category Details")
+    st.divider()
 
-    cols = st.columns(2)
+    st.write("### Categorical Details")
 
-    for i, (col, values) in enumerate(
-        zip(cat_cols, encoder.categories_)
-    ):
-        with cols[i % 2]:
-            employee[col] = st.selectbox(
-                col, list(values)
+    col1, col2 = st.columns(2)
+
+    for i, (feature, values) in enumerate(options.items()):
+        with [col1, col2][i % 2]:
+            employee[feature] = st.selectbox(
+                feature,
+                values
             )
 
-   submit = st.form_submit_button("Predict Attrition")
+    submit = st.form_submit_button(
+        "Predict Attrition",
+        use_container_width=True
+    )
 
 # Prediction
 if submit:
+
     try:
-        response = requests.post(
-            "https://employee-attrition-api-uts1.onrender.com/predict",
-            json=employee
-        )
+        with st.spinner("Predicting employee attrition..."):
+
+            response = requests.post(
+                API_URL,
+                json=employee,
+                timeout=120
+            )
 
         if response.status_code == 200:
 
             result = response.json()
 
-            st.subheader("Prediction Results")
+            st.success("Prediction completed successfully!")
 
-            if result["prediction"] == "Yes":
-                st.error("Employee may leave the company.")
-            else:
-                st.success("Employee is likely to stay.")
+            st.subheader("Prediction Result")
 
-            st.metric(
-                "Model Attrition Score",
-                str(result["attrition_probability"]) + "%"
-            )
+            st.json(result)
 
         else:
-            st.error(response.text)
+            st.error(
+                f"API Error: {response.status_code}"
+            )
+            st.write(response.text)
 
-    except requests.exceptions.ConnectionError:
-        st.error("Please start FastAPI first.")
+    except requests.exceptions.RequestException as e:
 
-st.divider()
+        st.error("Unable to connect to the prediction API.")
+        st.write(str(e))
 
-st.caption(
-    "Employee Attrition Prediction & Retention Analytics System"
-)
+    except Exception as e:
+
+        st.error("Something went wrong.")
+        st.write(str(e))
+
