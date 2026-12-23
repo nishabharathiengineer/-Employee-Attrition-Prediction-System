@@ -7,7 +7,7 @@ from typing import Dict, Any
 
 # Load saved ML model and preprocessing objects
 model_data = joblib.load(
-    r"C:\Users\nisha\Downloads\employee_attrition_model.pkl"
+   "employee_attrition_model.pkl"
 )
 
 model = model_data["model"]
